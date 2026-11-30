@@ -39,70 +39,44 @@ fi
 # --- Language ----------------------------------------------------------------
 LANGCODE="$(pick_language "$(get_language)" "$TITLE")" || exit 0
 
-# --- Run the real installer in the background and show its progress ---------------
-LOGDIR="$HOME/.cache/dictation"; mkdir -p "$LOGDIR"
-LOG="$LOGDIR/install.log"; STATUS="$LOGDIR/install.status"
-rm -f "$STATUS"; : > "$LOG"
-setsid bash -c 'bash ./install.sh --lang "$1" >"$2" 2>&1; echo $? >"$3"' _ "$LANGCODE" "$LOG" "$STATUS" &
-PID=$!
+# --- Updates (default: no) ----------------------------------------------------
+if kdialog --title "$TITLE" --yes-label "Yes, keep it updated" --no-label "No, thanks" --yesno \
+  "Keep Dictation up to date?
 
-STEPS=9
-REF="$(kdialog --title "$TITLE" --progressbar "Starting..." "$STEPS")"
-SVC="${REF%% *}"; OBJ="${REF##* }"
-dbus() { qdbus6 "$SVC" "$OBJ" "$@" 2>/dev/null; }
-dbus org.kde.kdialog.ProgressDialog.showCancelButton true >/dev/null
+If you say yes, each time the desktop starts, Dictation quietly checks GitHub for a new version. If there is one it asks before installing anything. If there is none, you see nothing.
 
-strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
-START="$(date +%s)"; CANCELLED=0
-while [ ! -f "$STATUS" ]; do
-  clean="$(strip_ansi < "$LOG")"
-  n="$(printf '%s\n' "$clean" | grep -c '^==> ')"
-  cur="$(printf '%s\n' "$clean" | grep '^==> ' | tail -n 1 | sed 's/^==> //')"
-  [ -n "$cur" ] || cur="Starting..."
-  case "$cur" in
-    *"speech model"*)
-      size="$(stat -c %s "$HOME/dictation/models/ggml-small-q5_1.bin" 2>/dev/null || echo 0)"
-      cur="$cur - $(( size / 1000000 )) MB so far";;
-  esac
-  mins=$(( ( $(date +%s) - START ) / 60 ))
-  dbus Set org.kde.kdialog.ProgressDialog value "$n" >/dev/null
-  dbus org.kde.kdialog.ProgressDialog.setLabelText "$cur
+If you say no, Dictation never connects to the internet by itself.
 
-Elapsed: ${mins} min. Please keep the device on." >/dev/null
-  if [ "$(dbus org.kde.kdialog.ProgressDialog.wasCancelled)" = "true" ]; then
-    CANCELLED=1
-    kill -- "-$PID" 2>/dev/null
-    break
-  fi
-  sleep 1
-done
-dbus org.kde.kdialog.ProgressDialog.close >/dev/null
-
-# --- Result -------------------------------------------------------------------
-if [ "$CANCELLED" = 1 ]; then
-  kdialog --title "$TITLE" --msgbox "The installation was cancelled.
-
-You can run the installer again at any time: it continues where it stopped."
-  exit 0
+You can change this later in Dictation Settings."; then
+  UPDATES=yes
+else
+  UPDATES=no
 fi
 
-code="$(cat "$STATUS" 2>/dev/null || echo 1)"
-if [ "$code" = 0 ]; then
-  kdialog --title "$TITLE" --msgbox "All done!
+# --- Run the real installer and show its progress ---------------------------------
+run_install_with_progress "$PWD" "$TITLE" --lang "$LANGCODE" --updates "$UPDATES"
+case $? in
+  0)
+    kdialog --title "$TITLE" --msgbox "All done!
 
 In VR: open the SteamVR dashboard. The microphone button is on your left controller. Click inside a text field, then point at the button with the right controller and click it.
 
 On the desktop: open Dictation from the application menu.
 
-To change the language later, open Dictation Settings from the application menu."
-else
-  kdialog --title "$TITLE" --error "The installation did not finish.
+To change the language or the update setting later, open Dictation Settings from the application menu.";;
+  2)
+    kdialog --title "$TITLE" --msgbox "The installation was cancelled.
 
-$(strip_ansi < "$LOG" | tr '\r' '\n' | awk '/^==> / {buf=""} {buf = buf $0 "\n"} END {printf "%s", buf}' | grep -vE '^[[:space:]]*[0-9]+[[:space:]]+[0-9A-Za-z.]+[[:space:]]|% Total|Dload|^[[:space:]]*$' | tail -n 8)
+You can run the installer again at any time: it continues where it stopped."
+    exit 0;;
+  *)
+    kdialog --title "$TITLE" --error "The installation did not finish.
+
+$(install_error_text)
 
 The full log is in:
-$LOG
+$INSTALL_LOG
 
 You can run the installer again: it continues where it stopped."
-  exit 1
-fi
+    exit 1;;
+esac

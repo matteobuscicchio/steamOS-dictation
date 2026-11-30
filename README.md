@@ -33,10 +33,12 @@ SteamOS desktop, not inside a game and not inside VR).
 3. Open the folder you just pasted and **double-click "Install Dictation"**. If a window warns that the
    launcher is not trusted, choose to launch it anyway: this is normal for files downloaded from the
    internet.
-4. Follow the windows. Click **Continue**, choose your language, then wait for the progress bar (10 to 20
-   minutes). When it says **"All done!"** you can start using it.
+4. Follow the windows. Click **Continue**, choose your language, then you are asked **whether to keep
+   Dictation updated** (see "Updates" below; if you are not sure, say **No, thanks**: it is the safe choice).
+   Then wait for the progress bar (10 to 20 minutes). When it says **"All done!"** you can start using it.
 
-Later, to **change the language** or to **uninstall**, open **Dictation Settings** from the application menu.
+Later, to **change the language**, to turn **update checks** on or off, or to **uninstall**, open
+**Dictation Settings** from the application menu.
 
 If something goes wrong, the window shows the last lines of the log and where to find the whole file
 (`~/.cache/dictation/install.log`). You can always run the installer again: it continues where it stopped.
@@ -130,7 +132,11 @@ so if you always speak the same language it is better to set it: see "Changing t
 
 ### Update or uninstall
 
-To **update**, go to the folder and download the new version:
+To **update**, the easiest way is **Dictation Settings → Check for updates now**: it tells you if there is a
+new version and installs it if you say yes. You can also download the ZIP again and run **Install Dictation**
+once more: it updates on top of the existing installation and keeps your settings.
+
+If you installed with `git clone`, this works too:
 
 ```bash
 cd ~/steamOS-dictation
@@ -163,6 +169,8 @@ Everything goes into your home directory; nothing is written to the read-only sy
 | `~/.local/bin/` | `ydotool` and `ydotoold` (used to type into text fields) |
 | `~/.local/share/applications/` | the desktop launchers |
 | `~/.config/systemd/user/vrwrist.service` | starts the VR button automatically (see below) |
+| `~/.config/autostart/dictation-update-check.desktop` | the update check at desktop start (it does nothing unless you turn it on) |
+| `~/.config/dictation/config` | your settings: language and update checks |
 | `~/.cache/dictation/` | temporary recording and logs |
 
 **Automatic start:** the installer sets up the VR button as a background service that starts by itself every
@@ -171,7 +179,25 @@ waits quietly until SteamVR is running, so the microphone appears on your left c
 SteamVR, and it keeps waiting again if you close SteamVR. To check it, paste this in the terminal: `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user status vrwrist`.
 
 Installer options: `--no-vr` (desktop only), `--no-service` (do not start the VR button automatically),
-`--lang CODE` (set the recognition language, for example `./install.sh --lang en`).
+`--lang CODE` (set the recognition language, for example `./install.sh --lang en`),
+`--updates yes|no` (turn the update check on or off; it is off unless you ask for it).
+
+## Updates
+
+Dictation **never connects to the internet by itself**. Updates work like this:
+
+- **By default nothing happens**: no check, no connection, no window. This is the choice if you answer
+  "No, thanks" during the installation or if you never answered.
+- If you answered **"Yes, keep it updated"** (during the installation, or later in **Dictation Settings**),
+  then every time the **desktop starts** (a few seconds after it appears) Dictation downloads one tiny file
+  (`VERSION`) from GitHub and compares it with yours. If you are up to date you see **nothing at all**. If there is
+  a new version, a window asks **"Update now"** or **"Close"**, and nothing is installed unless you click
+  "Update now".
+- The check happens when the **desktop** starts. It does not run in VR, and the microphone button on the
+  controller is never involved.
+- Updating downloads the project from GitHub and runs its installer, so you are trusting this repository. The
+  language and update settings are kept.
+- Turn it off at any time in **Dictation Settings → Update checks when the desktop starts**.
 
 ## Known limitations
 
@@ -214,6 +240,9 @@ Note: Whisper also has English-only models (their name ends in `.en`). They are 
 English but understand nothing else, so they are not needed. A different model can be used with `DICTATION_MODEL`.
 
 ## Configuration
+
+The language and the update check are stored in `~/.config/dictation/config` (`LANGUAGE=` and
+`CHECK_UPDATES=yes|no`); the easiest way to change them is **Dictation Settings**.
 
 Environment variables, to be set in the systemd unit or in the scripts:
 

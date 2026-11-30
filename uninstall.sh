@@ -10,6 +10,7 @@ pkill -u "$(id -u)" -x vrwrist 2>/dev/null
 rm -f "$HOME/.config/systemd/user/vrwrist.service"
 pkill -u "$(id -u)" -x ydotoold 2>/dev/null
 rm -f "$HOME"/.local/share/applications/{dictation,dictation-settings,enter,esc,slash,dettatura,invio}.desktop "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"
-rm -rf "$HOME/.cache/dictation" "$HOME/dictation/vrbutton" "$HOME"/dictation/{*.sh,silence-watch.py}
+rm -f "$HOME/.config/autostart/dictation-update-check.desktop"
+rm -rf "$HOME/.cache/dictation" "$HOME/dictation/vrbutton" "$HOME"/dictation/{*.sh,silence-watch.py,VERSION}
 { [ "${1:-}" = "--all" ] || [ "${1:-}" = "--tutto" ]; } && rm -rf "$HOME/dictation" "$HOME/.config/dictation"
 echo "Removed."

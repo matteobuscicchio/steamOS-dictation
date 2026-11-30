@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
 # Installs voice dictation for Steam Frame (SteamOS).
-# Usage: ./install.sh [--no-service] [--no-vr] [--lang CODE]
+# Usage: ./install.sh [--no-service] [--no-vr] [--lang CODE] [--updates yes|no]
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DIR="$HOME/dictation"
 NO_SERVICE=0; NO_VR=0
-LANG_OPT=""
+LANG_OPT=""; UPD_OPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-service) NO_SERVICE=1;;
     --no-vr) NO_VR=1;;
     --lang) shift; LANG_OPT="${1:-}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang en"; exit 2; };;
     --lang=*) LANG_OPT="${1#--lang=}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang=en"; exit 2; };;
+    --updates) shift; UPD_OPT="${1:-}";;
+    --updates=*) UPD_OPT="${1#--updates=}";;
     *) echo "Unknown option: $1"; exit 2;;
   esac
   shift
 done
 case "$LANG_OPT" in ""|auto|[a-z][a-z]|[a-z][a-z][a-z]) ;; *) echo "Invalid language code: $LANG_OPT (use auto, en, it, es, fr, de, ...)"; exit 2;; esac
+case "$UPD_OPT" in ""|yes|no) ;; *) echo "--updates must be yes or no"; exit 2;; esac
 
 # Versions used and tested
 WHISPER_URL=https://github.com/ggml-org/whisper.cpp;  WHISPER_REV=b028db2ee0a4cba654c1699b0f5400d515227365
@@ -89,15 +92,30 @@ fi
 [ "$(stat -c %s "$MODEL")" -gt 100000000 ] || die "model download incomplete: run ./install.sh again"
 
 say "Installing the scripts"
-install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-enter.sh,send-esc.sh,send-slash.sh,dictation-settings.sh} "$DIR/"
+install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-enter.sh,send-esc.sh,send-slash.sh,dictation-settings.sh,dictation-update-check.sh} "$DIR/"
 install -m644 "$SRC/files/silence-watch.py" "$SRC/files/gui-lib.sh" "$DIR/"
 install -m755 "$SRC/uninstall.sh" "$DIR/"   # so Dictation Settings can uninstall without the repository
-# Language setting: created if missing, or rewritten when --lang is given (an existing choice is kept otherwise).
-CONF="$HOME/.config/dictation/config"
-if [ -n "$LANG_OPT" ] || [ ! -f "$CONF" ]; then
-  mkdir -p "$HOME/.config/dictation"
-  printf '# Recognition language: "auto" (detect it every time) or a code such as en, it, es, fr, de, pt.\n# Changes apply to the next dictation, no restart needed.\nLANGUAGE=%s\n' "${LANG_OPT:-auto}" > "$CONF"
-fi
+install -m644 "$SRC/VERSION" "$DIR/VERSION"
+# Settings file. A choice made earlier is kept unless an option below says otherwise.
+# shellcheck source=files/gui-lib.sh
+. "$SRC/files/gui-lib.sh"
+if [ -n "$LANG_OPT" ]; then set_setting LANGUAGE "$LANG_OPT"; fi
+if [ -n "$UPD_OPT" ]; then set_setting CHECK_UPDATES "$UPD_OPT"; fi
+if ! grep -qE '^[[:space:]]*LANGUAGE[[:space:]]*=' "$CONF_FILE" 2>/dev/null; then set_setting LANGUAGE auto; fi
+if ! grep -qE '^[[:space:]]*CHECK_UPDATES[[:space:]]*=' "$CONF_FILE" 2>/dev/null; then set_setting CHECK_UPDATES no; fi
+
+# Update check at desktop start. The script does nothing, and contacts nobody, unless CHECK_UPDATES=yes.
+mkdir -p "$HOME/.config/autostart"
+cat > "$HOME/.config/autostart/dictation-update-check.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=Dictation update check
+Comment=Asks if a new version of Dictation is available (only if you turned it on)
+Exec=$DIR/dictation-update-check.sh
+Terminal=false
+NoDisplay=true
+EOT
+
 mk_launcher() {  # file name comment icon script
   cat > "$HOME/.local/share/applications/$1.desktop" <<EOT
 [Desktop Entry]
@@ -115,7 +133,7 @@ mk_launcher dictation "Dictation" "Start/stop voice dictation (text goes to the 
 mk_launcher enter "Enter" "Send the Enter key to the active window" go-next send-enter.sh
 mk_launcher esc "Esc" "Send the Esc key to the active window" dialog-cancel send-esc.sh
 mk_launcher slash "Slash" "Type / into the active window" system-run send-slash.sh
-mk_launcher dictation-settings "Dictation Settings" "Change the language or uninstall Dictation" preferences-system dictation-settings.sh
+mk_launcher dictation-settings "Dictation Settings" "Change the language and update settings, or uninstall Dictation" preferences-system dictation-settings.sh
 # Remove the old Italian-named launchers from earlier versions
 rm -f "$HOME"/.local/share/applications/{dettatura,invio}.desktop
 
@@ -134,7 +152,7 @@ if [ "$NO_VR" = 0 ]; then
     if [ "$NO_SERVICE" = 0 ]; then
       mkdir -p "$HOME/.config/systemd/user"
       install -m644 "$SRC/files/vrwrist.service" "$HOME/.config/systemd/user/"
-      if usrctl daemon-reload && usrctl enable --now vrwrist.service; then
+      if usrctl daemon-reload && usrctl enable vrwrist.service && usrctl restart vrwrist.service; then
         echo "Service active: the button starts by itself and waits for SteamVR."
       else
         warn "The VR button was built, but it could not be set to start automatically. Run ./install.sh again."
@@ -149,5 +167,7 @@ Desktop: launch "Dictation" from the application menu (first click records, seco
 then paste with Ctrl+V. In VR: open the SteamVR dashboard and click the microphone on the left controller.
 Language: detected automatically. To fix one (recommended if you always speak the same language),
 open "Dictation Settings" from the application menu, or edit ~/.config/dictation/config (LANGUAGE=en).
+Updates: Dictation never connects to the internet by itself. To be asked about new versions when the desktop
+starts, turn it on in "Dictation Settings" (or edit CHECK_UPDATES=yes in the same file).
 Details and troubleshooting: README.md
 EOT
