@@ -30,9 +30,9 @@ int main(int argc, char **argv) {
         width = argc > 3 ? atof(argv[3]) : 0.07f, gap = argc > 4 ? atof(argv[4]) : 0.08f;
   std::string D = H + "/dictation/";
   Btn btns[1] = {
-    {"dictation.vr.microphone", "Dictation", 0.f, width, D + "dictate-vr.sh &", D + "vrbutton/mic_idle.png", 0, 0, false},
+    {"dictation.vr.wave", "Dictation", 0.f, width, D + "dictate-vr.sh &", D + "vrbutton/wave_idle.png", 0, 0, false},
   };
-  std::string rec = D + "vrbutton/mic_rec.png";
+  std::string rec = D + "vrbutton/wave_rec.png";
   static HmdVector2_t scale = {256.f, 256.f};
   for (;;) {
     EVRInitError e = VRInitError_None;

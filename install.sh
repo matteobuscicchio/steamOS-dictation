@@ -148,7 +148,7 @@ if [ "$NO_VR" = 0 ]; then
   else
     VB="$DIR/vrbutton"
     cp "$LIB" "$VB/libopenvr_api.so"; cp "$HDR" "$VB/openvr.h"; cp "$SRC/files/vrwrist.cpp" "$VB/"
-    cp "$SRC"/files/icons/mic_*.png "$VB/"
+    cp "$SRC"/files/icons/wave_*.png "$VB/"
     g++ -O2 -std=c++11 -I"$VB" "$VB/vrwrist.cpp" -o "$VB/vrwrist" -L"$VB" -lopenvr_api -Wl,-rpath,'$ORIGIN'
     if [ "$NO_SERVICE" = 0 ]; then
       mkdir -p "$HOME/.config/systemd/user"
