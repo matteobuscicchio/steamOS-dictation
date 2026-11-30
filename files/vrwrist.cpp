@@ -1,4 +1,4 @@
-// Microphone button attached to the left controller (OpenVR overlay).
+// Dictation, Esc, Enter and Slash buttons attached to the left controller (OpenVR overlay).
 // Pointed at and clicked with the right controller, it runs dictate-vr.sh (starts/stops the dictation).
 #include "openvr.h"
 #include <cstdio>
@@ -29,8 +29,11 @@ int main(int argc, char **argv) {
   float ty = argc > 1 ? atof(argv[1]) : 0.07f, tz = argc > 2 ? atof(argv[2]) : 0.03f,
         width = argc > 3 ? atof(argv[3]) : 0.07f, gap = argc > 4 ? atof(argv[4]) : 0.08f;
   std::string D = H + "/dictation/";
-  Btn btns[1] = {
+  Btn btns[4] = {
     {"dictation.vr.microphone", "Dictation", 0.f, width, D + "dictate-vr.sh &", D + "vrbutton/mic_idle.png", 0, 0, false},
+    {"dictation.vr.esc", "Esc", -gap, width * 0.85f, D + "send-esc.sh &", D + "vrbutton/esc.png", 0, 0, false},
+    {"dictation.vr.enter", "Enter", gap, width * 0.85f, D + "send-enter.sh &", D + "vrbutton/enter.png", 0, 0, false},
+    {"dictation.vr.slash", "Slash", 2 * gap, width * 0.85f, D + "send-slash.sh &", D + "vrbutton/slash.png", 0, 0, false},
   };
   std::string rec = D + "vrbutton/mic_rec.png";
   static HmdVector2_t scale = {256.f, 256.f};

@@ -6,7 +6,7 @@ Dictate instead of using the on-screen keyboard. Everything runs **locally**: no
 service. Speech recognition is done by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) directly
 on the device, using the GPU (Vulkan) when available and falling back to the CPU otherwise.
 
-- **In VR**: a microphone button appears on the left controller whenever the SteamVR dashboard is open.
+- **In VR**: four round buttons (Esc, Dictation, Enter, Slash) appear on the left controller whenever the SteamVR dashboard is open.
   Point at it with the right controller and click: recording starts (beep, the button turns red) and the
   text is typed into the active field, for example a search box. A second click stops immediately;
   after 3 seconds of silence it stops by itself. A space is added after each phrase, so you can dictate
@@ -104,7 +104,7 @@ It is always safe to run it again; it skips everything that is already done.
 
 1. Put the headset on and open the **SteamVR dashboard** (the menu).
 2. Click inside a text field (for example a search box), so the cursor is blinking in it.
-3. Look at your **left controller**: there is a **microphone button** on it.
+3. Look at your **left controller**: there are **four round buttons** on it: Esc, Dictation (voice wave), Enter and Slash.
 4. Point at it with the **right controller** and click. You hear a beep and the button turns **red**:
    it is listening. **Speak now.**
 5. Stop speaking: after **3 seconds of silence** it stops by itself and types the text into the field.

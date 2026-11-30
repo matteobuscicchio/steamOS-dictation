@@ -138,7 +138,7 @@ mk_launcher dictation-settings "Dictation Settings" "Change the language and upd
 rm -f "$HOME"/.local/share/applications/{dettatura,invio}.desktop
 
 if [ "$NO_VR" = 0 ]; then
-  say "Microphone button in virtual reality"
+  say "Buttons in virtual reality"
   case "$(uname -m)" in aarch64|arm64) VRARCH=linuxarm64;; *) VRARCH=linux64;; esac
   LIB=""; [ -f "/opt/steamvr/bin/$VRARCH/libopenvr_api.so" ] && LIB="/opt/steamvr/bin/$VRARCH/libopenvr_api.so"
   HDR="$(find /opt/steamvr/tools -name openvr.h 2>/dev/null | head -1 || true)"
@@ -147,7 +147,7 @@ if [ "$NO_VR" = 0 ]; then
   else
     VB="$DIR/vrbutton"
     cp "$LIB" "$VB/libopenvr_api.so"; cp "$HDR" "$VB/openvr.h"; cp "$SRC/files/vrwrist.cpp" "$VB/"
-    python3 -I "$SRC/files/make-icons.py" "$VB"
+    cp "$SRC"/files/icons/*.png "$VB/"
     g++ -O2 -std=c++11 -I"$VB" "$VB/vrwrist.cpp" -o "$VB/vrwrist" -L"$VB" -lopenvr_api -Wl,-rpath,'$ORIGIN'
     if [ "$NO_SERVICE" = 0 ]; then
       mkdir -p "$HOME/.config/systemd/user"
