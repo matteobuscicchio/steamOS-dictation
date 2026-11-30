@@ -98,7 +98,7 @@ To change the language later, open Dictation Settings from the application menu.
 else
   kdialog --title "$TITLE" --error "The installation did not finish.
 
-$(strip_ansi < "$LOG" | tail -n 12)
+$(strip_ansi < "$LOG" | tr '\r' '\n' | awk '/^==> / {buf=""} {buf = buf $0 "\n"} END {printf "%s", buf}' | grep -vE '^[[:space:]]*[0-9]+[[:space:]]+[0-9A-Za-z.]+[[:space:]]|% Total|Dload|^[[:space:]]*$' | tail -n 8)
 
 The full log is in:
 $LOG

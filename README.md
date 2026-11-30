@@ -121,7 +121,7 @@ so if you always speak the same language it is better to set it: see "Changing t
 |---|---|
 | `install.sh` says programs are missing | The standard Steam Frame image already includes them. Open an issue on GitHub and paste the list shown. |
 | `Permission denied` when running `./install.sh` | Paste `bash install.sh` instead. |
-| The microphone button does not appear in VR | Open the terminal and paste `systemctl --user status vrwrist`. Then restart SteamVR. |
+| The microphone button does not appear in VR | Open the terminal and paste `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user status vrwrist`. Then restart SteamVR. |
 | It records but nothing is typed into the field | Paste `ls -l /dev/uinput`. On the standard image your user can write to it (group `input`). If not, open an issue on GitHub. Dictating on the desktop (clipboard) still works. |
 | It writes some letters wrong or loses letters | Raise `DICTATION_TYPE_DELAY` and `DICTATION_TYPE_HOLD` to `8` (see "Configuration"). |
 | Anything else | Open an issue on GitHub (page "Issues" of this repository) and paste the contents of `~/.cache/dictation/dictate.log`. |
@@ -166,7 +166,7 @@ Everything goes into your home directory; nothing is written to the read-only sy
 **Automatic start:** the installer sets up the VR button as a background service that starts by itself every
 time you log in, including after a reboot or a SteamOS update. You never have to launch it by hand. It
 waits quietly until SteamVR is running, so the microphone appears on your left controller whenever you start
-SteamVR, and it keeps waiting again if you close SteamVR. To check it: `systemctl --user status vrwrist`.
+SteamVR, and it keeps waiting again if you close SteamVR. To check it, paste this in the terminal: `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user status vrwrist`.
 
 Installer options: `--no-vr` (desktop only), `--no-service` (do not start the VR button automatically),
 `--lang CODE` (set the recognition language, for example `./install.sh --lang en`).

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Removes the dictation. Usage: ./uninstall.sh [--all]  (--all also deletes sources and model; --tutto still works)
 set -u
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
-systemctl --user disable --now vrwrist.service 2>/dev/null
+# The desktop session can run with its own (nested) runtime directory, where systemd's user manager
+# is not reachable. systemctl therefore always talks to the real user manager in /run/user/<uid>.
+# Only systemctl is redirected: the rest of the scripts need the session's own settings.
+usrctl() { XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus" systemctl --user "$@"; }
+usrctl disable --now vrwrist.service 2>/dev/null
+pkill -u "$(id -u)" -x vrwrist 2>/dev/null
 rm -f "$HOME/.config/systemd/user/vrwrist.service"
 pkill -u "$(id -u)" -x ydotoold 2>/dev/null
 rm -f "$HOME"/.local/share/applications/{dictation,dictation-settings,enter,esc,slash,dettatura,invio}.desktop "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"

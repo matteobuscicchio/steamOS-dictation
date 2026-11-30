@@ -25,6 +25,11 @@ YDOTOOL_URL=https://github.com/ReimuNotMoe/ydotool;   YDOTOOL_REV=708e96ff27e381
 SPIRV_URL=https://github.com/KhronosGroup/SPIRV-Headers; SPIRV_REV=f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e
 MODEL_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
 
+# The desktop session can run with its own (nested) runtime directory, where systemd's user manager
+# is not reachable. systemctl therefore always talks to the real user manager in /run/user/<uid>.
+# Only systemctl is redirected: the rest of the scripts need the session's own settings.
+usrctl() { XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus" systemctl --user "$@"; }
+
 say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[33m! %s\033[0m\n' "$*"; }
 die()  { printf '\033[31mError: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -129,11 +134,11 @@ if [ "$NO_VR" = 0 ]; then
     if [ "$NO_SERVICE" = 0 ]; then
       mkdir -p "$HOME/.config/systemd/user"
       install -m644 "$SRC/files/vrwrist.service" "$HOME/.config/systemd/user/"
-      export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-      export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
-      systemctl --user daemon-reload
-      systemctl --user enable --now vrwrist.service
-      echo "Service active: the button starts by itself and waits for SteamVR."
+      if usrctl daemon-reload && usrctl enable --now vrwrist.service; then
+        echo "Service active: the button starts by itself and waits for SteamVR."
+      else
+        warn "The VR button was built, but it could not be set to start automatically. Run ./install.sh again."
+      fi
     fi
   fi
 fi
