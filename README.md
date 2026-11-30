@@ -171,6 +171,7 @@ Everything goes into your home directory; nothing is written to the read-only sy
 | `~/.config/systemd/user/vrwrist.service` | starts the VR button automatically (see below) |
 | `~/.config/autostart/dictation-update-check.desktop` | the update check at desktop start (it does nothing unless you turn it on) |
 | `~/.config/dictation/config` | your settings: language and update checks |
+| `~/dictation/icons/` | the round icons of the Esc, Dictation, Enter and Slash buttons |
 | `~/.cache/dictation/` | temporary recording and logs |
 
 **Automatic start:** the installer sets up the VR button as a background service that starts by itself every

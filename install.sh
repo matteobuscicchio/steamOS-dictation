@@ -96,6 +96,7 @@ install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-ent
 install -m644 "$SRC/files/silence-watch.py" "$SRC/files/gui-lib.sh" "$DIR/"
 install -m755 "$SRC/uninstall.sh" "$DIR/"   # so Dictation Settings can uninstall without the repository
 install -m644 "$SRC/VERSION" "$DIR/VERSION"
+mkdir -p "$DIR/icons" && install -m644 "$SRC"/icons/*.svg "$DIR/icons/"
 # Settings file. A choice made earlier is kept unless an option below says otherwise.
 # shellcheck source=files/gui-lib.sh
 . "$SRC/files/gui-lib.sh"
@@ -129,10 +130,10 @@ Categories=Utility;
 StartupNotify=false
 EOT
 }
-mk_launcher dictation "Dictation" "Start/stop voice dictation (text goes to the clipboard)" audio-input-microphone dictate-toggle.sh
-mk_launcher enter "Enter" "Send the Enter key to the active window" go-next send-enter.sh
-mk_launcher esc "Esc" "Send the Esc key to the active window" dialog-cancel send-esc.sh
-mk_launcher slash "Slash" "Type / into the active window" system-run send-slash.sh
+mk_launcher dictation "Dictation" "Start/stop voice dictation (text goes to the clipboard)" "$DIR/icons/dictation.svg" dictate-toggle.sh
+mk_launcher enter "Enter" "Send the Enter key to the active window" "$DIR/icons/enter.svg" send-enter.sh
+mk_launcher esc "Esc" "Send the Esc key to the active window" "$DIR/icons/esc.svg" send-esc.sh
+mk_launcher slash "Slash" "Type / into the active window" "$DIR/icons/slash.svg" send-slash.sh
 mk_launcher dictation-settings "Dictation Settings" "Change the language and update settings, or uninstall Dictation" preferences-system dictation-settings.sh
 # Remove the old Italian-named launchers from earlier versions
 rm -f "$HOME"/.local/share/applications/{dettatura,invio}.desktop
