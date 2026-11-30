@@ -25,8 +25,10 @@ SteamOS desktop, not inside a game and not inside VR).
 1. Open the web browser (**Chromium**) and go to
    https://github.com/matteobuscicchio/steamOS-dictation. Click the green **Code** button, then
    **Download ZIP**. The file is saved in your **Downloads** folder.
-2. Open the **Dolphin** file manager and go to **Downloads**. Double-click the ZIP file: it opens like a
-   normal folder. **Right-click the folder inside it and choose Copy**, then open **Documents**,
+2. Open the **Dolphin** file manager and go to **Downloads**. **Double-click the ZIP file.** A window asks
+   you to choose which application should open it. The list can be long (games, the browser, the
+   software store and more): pick **Dolphin** and confirm. Now the ZIP opens like a normal folder.
+   **Right-click the folder inside it and choose Copy**, then open **Documents**,
    **right-click on an empty space and choose Paste**.
 3. Open the folder you just pasted and **double-click "Install Dictation"**. If a window warns that the
    launcher is not trusted, choose to launch it anyway: this is normal for files downloaded from the
