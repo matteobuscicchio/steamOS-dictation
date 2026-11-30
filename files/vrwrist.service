@@ -1,0 +1,10 @@
+[Unit]
+Description=VR microphone button for voice dictation
+
+[Service]
+ExecStart=%h/dictation/vrbutton/vrwrist
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

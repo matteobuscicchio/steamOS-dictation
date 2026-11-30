@@ -1,0 +1,36 @@
+# Secrets and local configuration - never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+.netrc
+credentials.json
+
+# Large or generated files (the installer downloads/builds these)
+models/
+*.bin
+*.gguf
+*.wav
+build/
+build-*/
+src/
+local/
+*.o
+*.so
+*.so.*
+
+# Logs and runtime data
+*.log
+.cache/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

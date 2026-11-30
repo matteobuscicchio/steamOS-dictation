@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Installs voice dictation for Steam Frame (SteamOS).
+# Usage: ./install.sh [--no-service] [--no-vr] [--lang CODE]
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$0")" && pwd)"
+DIR="$HOME/dictation"
+NO_SERVICE=0; NO_VR=0
+LANG_OPT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-service) NO_SERVICE=1;;
+    --no-vr) NO_VR=1;;
+    --lang) shift; LANG_OPT="${1:-}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang en"; exit 2; };;
+    --lang=*) LANG_OPT="${1#--lang=}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang=en"; exit 2; };;
+    *) echo "Unknown option: $1"; exit 2;;
+  esac
+  shift
+done
+case "$LANG_OPT" in ""|auto|[a-z][a-z]|[a-z][a-z][a-z]) ;; *) echo "Invalid language code: $LANG_OPT (use auto, en, it, es, fr, de, ...)"; exit 2;; esac
+
+# Versions used and tested
+WHISPER_URL=https://github.com/ggml-org/whisper.cpp;  WHISPER_REV=b028db2ee0a4cba654c1699b0f5400d515227365
+YDOTOOL_URL=https://github.com/ReimuNotMoe/ydotool;   YDOTOOL_REV=708e96ff27e381a8c549418a9d34cdde12305317
+SPIRV_URL=https://github.com/KhronosGroup/SPIRV-Headers; SPIRV_REV=f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e
+MODEL_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+
+say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[33m! %s\033[0m\n' "$*"; }
+die()  { printf '\033[31mError: %s\033[0m\n' "$*" >&2; exit 1; }
+
+fetch_rev() {  # url rev dir
+  [ -d "$3/.git" ] && [ "$(git -C "$3" rev-parse HEAD 2>/dev/null)" = "$2" ] && return 0
+  rm -rf "$3"; mkdir -p "$3"
+  git -C "$3" init -q && git -C "$3" remote add origin "$1"
+  git -C "$3" fetch -q --depth 1 origin "$2" && git -C "$3" checkout -q FETCH_HEAD
+}
+
+say "Checking requirements"
+missing=()
+for c in git cmake make g++ glslc curl python3 pw-record notify-send; do command -v "$c" >/dev/null || missing+=("$c"); done
+if [ ${#missing[@]} -gt 0 ]; then
+  warn "Missing programs: ${missing[*]}"
+  echo "  This script does not use sudo and does not modify the system: it installs everything in your home folder,"
+  echo "  which stays intact after SteamOS updates. These programs are part of the standard SteamOS image"
+  echo "  for Steam Frame: if they are missing, the image you are running is different from the usual one."
+  die "missing programs: open an Issue on GitHub and paste the list above"
+fi
+[ -e /dev/uinput ] || die "/dev/uinput does not exist: it is needed to type into text fields."
+[ -w /dev/uinput ] || warn "You cannot write to /dev/uinput: typing into text fields will not work (clipboard dictation still will)."
+JOBS="$(nproc)"
+
+mkdir -p "$DIR"/{src,models,local,vrbutton} "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.cache/dictation"
+
+say "Downloading the sources (pinned versions)"
+fetch_rev "$WHISPER_URL" "$WHISPER_REV" "$DIR/src/whisper.cpp"
+fetch_rev "$YDOTOOL_URL" "$YDOTOOL_REV" "$DIR/src/ydotool"
+fetch_rev "$SPIRV_URL"   "$SPIRV_REV"   "$DIR/src/SPIRV-Headers"
+
+say "Building whisper.cpp (speech recognition) - a few minutes"
+cmake -S "$DIR/src/whisper.cpp" -B "$DIR/src/whisper.cpp/build" -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF >/dev/null
+cmake --build "$DIR/src/whisper.cpp/build" -j"$JOBS" --target whisper-cli >/dev/null
+say "Building the GPU version (Vulkan)"
+if cmake -S "$DIR/src/SPIRV-Headers" -B "$DIR/src/SPIRV-Headers/build" -DCMAKE_INSTALL_PREFIX="$DIR/local" >/dev/null \
+   && cmake --install "$DIR/src/SPIRV-Headers/build" >/dev/null \
+   && cmake -S "$DIR/src/whisper.cpp" -B "$DIR/src/whisper.cpp/build-vulkan" -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_VULKAN=ON -DWHISPER_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$DIR/local" >/dev/null \
+   && cmake --build "$DIR/src/whisper.cpp/build-vulkan" -j"$JOBS" --target whisper-cli >/dev/null; then
+  echo "GPU version ready."
+else
+  warn "The GPU version failed to build: the CPU will be used (slower, but it works)."
+fi
+
+say "Building ydotool (typing into text fields)"
+cmake -S "$DIR/src/ydotool" -B "$DIR/src/ydotool/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DCMAKE_INSTALL_PREFIX="$HOME/.local" >/dev/null
+cmake --build "$DIR/src/ydotool/build" -j"$JOBS" >/dev/null
+install -m755 "$DIR/src/ydotool/build/ydotool" "$DIR/src/ydotool/build/ydotoold" "$HOME/.local/bin/"
+
+say "Downloading the speech model (about 190 MB)"
+MODEL="$DIR/models/ggml-small-q5_1.bin"
+if [ ! -f "$MODEL" ] || [ "$(stat -c %s "$MODEL")" -lt 100000000 ]; then
+  curl -L --fail --retry 3 -C - -o "$MODEL" "$MODEL_URL"
+fi
+[ "$(stat -c %s "$MODEL")" -gt 100000000 ] || die "model download incomplete: run ./install.sh again"
+
+say "Installing the scripts"
+install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-enter.sh,send-esc.sh,send-slash.sh,dictation-settings.sh} "$DIR/"
+install -m644 "$SRC/files/silence-watch.py" "$SRC/files/gui-lib.sh" "$DIR/"
+install -m755 "$SRC/uninstall.sh" "$DIR/"   # so Dictation Settings can uninstall without the repository
+# Language setting: created if missing, or rewritten when --lang is given (an existing choice is kept otherwise).
+CONF="$HOME/.config/dictation/config"
+if [ -n "$LANG_OPT" ] || [ ! -f "$CONF" ]; then
+  mkdir -p "$HOME/.config/dictation"
+  printf '# Recognition language: "auto" (detect it every time) or a code such as en, it, es, fr, de, pt.\n# Changes apply to the next dictation, no restart needed.\nLANGUAGE=%s\n' "${LANG_OPT:-auto}" > "$CONF"
+fi
+mk_launcher() {  # file name comment icon script
+  cat > "$HOME/.local/share/applications/$1.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=$2
+Comment=$3
+Exec=$DIR/$5
+Icon=$4
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+EOT
+}
+mk_launcher dictation "Dictation" "Start/stop voice dictation (text goes to the clipboard)" audio-input-microphone dictate-toggle.sh
+mk_launcher enter "Enter" "Send the Enter key to the active window" go-next send-enter.sh
+mk_launcher esc "Esc" "Send the Esc key to the active window" dialog-cancel send-esc.sh
+mk_launcher slash "Slash" "Type / into the active window" system-run send-slash.sh
+mk_launcher dictation-settings "Dictation Settings" "Change the language or uninstall Dictation" preferences-system dictation-settings.sh
+# Remove the old Italian-named launchers from earlier versions
+rm -f "$HOME"/.local/share/applications/{dettatura,invio}.desktop
+
+if [ "$NO_VR" = 0 ]; then
+  say "Microphone button in virtual reality"
+  case "$(uname -m)" in aarch64|arm64) VRARCH=linuxarm64;; *) VRARCH=linux64;; esac
+  LIB=""; [ -f "/opt/steamvr/bin/$VRARCH/libopenvr_api.so" ] && LIB="/opt/steamvr/bin/$VRARCH/libopenvr_api.so"
+  HDR="$(find /opt/steamvr/tools -name openvr.h 2>/dev/null | head -1 || true)"
+  if [ -z "$LIB" ] || [ -z "$HDR" ]; then
+    warn "SteamVR not found in /opt/steamvr: skipping the VR button (desktop dictation still works)."
+  else
+    VB="$DIR/vrbutton"
+    cp "$LIB" "$VB/libopenvr_api.so"; cp "$HDR" "$VB/openvr.h"; cp "$SRC/files/vrwrist.cpp" "$VB/"
+    python3 -I "$SRC/files/make-icons.py" "$VB"
+    g++ -O2 -std=c++11 -I"$VB" "$VB/vrwrist.cpp" -o "$VB/vrwrist" -L"$VB" -lopenvr_api -Wl,-rpath,'$ORIGIN'
+    if [ "$NO_SERVICE" = 0 ]; then
+      mkdir -p "$HOME/.config/systemd/user"
+      install -m644 "$SRC/files/vrwrist.service" "$HOME/.config/systemd/user/"
+      export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+      systemctl --user daemon-reload
+      systemctl --user enable --now vrwrist.service
+      echo "Service active: the button starts by itself and waits for SteamVR."
+    fi
+  fi
+fi
+
+say "Done"
+cat <<EOT
+Desktop: launch "Dictation" from the application menu (first click records, second click stops),
+then paste with Ctrl+V. In VR: open the SteamVR dashboard and click the microphone on the left controller.
+Language: detected automatically. To fix one (recommended if you always speak the same language),
+open "Dictation Settings" from the application menu, or edit ~/.config/dictation/config (LANGUAGE=en).
+Details and troubleshooting: README.md
+EOT

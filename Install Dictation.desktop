@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Dictation
+Comment=Install offline voice dictation with a few clicks
+Icon=system-software-install
+Exec=sh -c "exec bash \\"\\$(dirname \\"\\$1\\")/install-gui.sh\\"" sh %k
+Terminal=false
+Categories=Utility;
+StartupNotify=true

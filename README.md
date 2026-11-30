@@ -1,0 +1,239 @@
+# steamOS-dictation
+
+Offline voice dictation for Steam Frame (SteamOS): press a button, speak, and the transcribed text is typed into the focused field.
+
+Dictate instead of using the on-screen keyboard. Everything runs **locally**: no account and no online
+service. Speech recognition is done by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) directly
+on the device, using the GPU (Vulkan) when available and falling back to the CPU otherwise.
+
+- **In VR**: a microphone button appears on the left controller whenever the SteamVR dashboard is open.
+  Point at it with the right controller and click: recording starts (beep, the button turns red) and the
+  text is typed into the active field, for example a search box. A second click stops immediately;
+  after 3 seconds of silence it stops by itself. A space is added after each phrase, so you can dictate
+  several phrases in a row.
+- **On the desktop**: a "Dictation" launcher in the application menu. First click starts
+  recording, second click stops it. The text is copied to the clipboard, accents included: paste with Ctrl+V.
+- **Desktop extras**: "Enter", "Esc" and "Slash" launchers that send those keys to the active window.
+
+---
+
+## Easy install (no terminal needed)
+
+For people who have never used a terminal: you only need the mouse. Do this in **Desktop mode** (the
+SteamOS desktop, not inside a game and not inside VR).
+
+1. Open the web browser (**Chromium**) and go to
+   https://github.com/matteobuscicchio/steamOS-dictation. Click the green **Code** button, then
+   **Download ZIP**. The file is saved in your **Downloads** folder.
+2. Open the **Dolphin** file manager and go to **Downloads**. Double-click the ZIP file: it opens like a
+   normal folder. **Right-click the folder inside it and choose Copy**, then open **Documents**,
+   **right-click on an empty space and choose Paste**.
+3. Open the folder you just pasted and **double-click "Install Dictation"**. If a window warns that the
+   launcher is not trusted, choose to launch it anyway: this is normal for files downloaded from the
+   internet.
+4. Follow the windows. Click **Continue**, choose your language, then wait for the progress bar (10 to 20
+   minutes). When it says **"All done!"** you can start using it.
+
+Later, to **change the language** or to **uninstall**, open **Dictation Settings** from the application menu.
+
+If something goes wrong, the window shows the last lines of the log and where to find the whole file
+(`~/.cache/dictation/install.log`). You can always run the installer again: it continues where it stopped.
+
+The same installation can also be done with the terminal, as explained below.
+
+---
+
+## Step-by-step installation with the terminal (for beginners)
+
+You do **not** need to know how to program, and you do not need a GitHub account. You only need to copy
+and paste a few lines. Read each step, do it, then go to the next one.
+
+**Before you start**
+
+- **No password and no administrator rights are needed.** Nothing here uses `sudo`, and nothing is
+  installed on the system partition. Everything goes into your **home folder**, so it survives SteamOS
+  updates (an update wipes the system, but not your home folder).
+- You need an internet connection and about **1 GB of free space**.
+- The installation takes **10 to 20 minutes**. It is normal that the screen fills with text for a while.
+  Do not turn the device off until you see the word **"Done"**.
+- Everything below is done in **Desktop mode** (the normal computer-like screen of SteamOS, with a taskbar
+  and an application menu), not inside a game and not inside VR.
+
+### Step 1 - Open the terminal
+
+The terminal is a window where you type commands. On SteamOS it is called **Konsole**.
+
+1. Open the **application menu** (the icon at the bottom left of the taskbar).
+2. Search for **Konsole** and click on it. A window with a blinking cursor opens.
+
+How to use it:
+
+- To run a command, you **paste** it and then press **Enter**.
+- To paste in Konsole use **Ctrl + Shift + V** (not just Ctrl + V). You can also right-click and choose Paste.
+- Copy only the grey boxes below, **one box at a time**. Wait until it finishes (you get the cursor back
+  and can type again) before you paste the next one.
+
+### Step 2 - Download and install the dictation
+
+Paste these three lines **one at a time**:
+
+```bash
+git clone https://github.com/matteobuscicchio/steamOS-dictation.git
+```
+
+```bash
+cd steamOS-dictation
+```
+
+```bash
+./install.sh
+```
+
+Now wait. It downloads the speech model (about 190 MB) and builds the program. When you see
+**"Done"** at the end, the installation is complete. If you see a line in yellow or red starting with
+`!` or `Error`, read it: it says what is missing and how to fix it. Then run `./install.sh` again.
+It is always safe to run it again; it skips everything that is already done.
+
+### Step 3 - Use it
+
+**In VR**
+
+1. Put the headset on and open the **SteamVR dashboard** (the menu).
+2. Click inside a text field (for example a search box), so the cursor is blinking in it.
+3. Look at your **left controller**: there is a **microphone button** on it.
+4. Point at it with the **right controller** and click. You hear a beep and the button turns **red**:
+   it is listening. **Speak now.**
+5. Stop speaking: after **3 seconds of silence** it stops by itself and types the text into the field.
+   You can also click the button again to stop right away.
+
+**On the desktop**
+
+1. Open the application menu, search for **Dictation** and click it (it starts listening).
+2. Speak, then click **Dictation** again to stop (or just wait 3 seconds of silence).
+3. Click where you want the text and press **Ctrl + V** to paste it.
+
+**Language:** it detects the language you speak by itself. For short sentences it can guess wrong,
+so if you always speak the same language it is better to set it: see "Changing the language" below.
+
+### Something is wrong?
+
+| Problem | What to do |
+|---|---|
+| `install.sh` says programs are missing | The standard Steam Frame image already includes them. Open an issue on GitHub and paste the list shown. |
+| `Permission denied` when running `./install.sh` | Paste `bash install.sh` instead. |
+| The microphone button does not appear in VR | Open the terminal and paste `systemctl --user status vrwrist`. Then restart SteamVR. |
+| It records but nothing is typed into the field | Paste `ls -l /dev/uinput`. On the standard image your user can write to it (group `input`). If not, open an issue on GitHub. Dictating on the desktop (clipboard) still works. |
+| It writes some letters wrong or loses letters | Raise `DICTATION_TYPE_DELAY` and `DICTATION_TYPE_HOLD` to `8` (see "Configuration"). |
+| Anything else | Open an issue on GitHub (page "Issues" of this repository) and paste the contents of `~/.cache/dictation/dictate.log`. |
+
+### Update or uninstall
+
+To **update**, go to the folder and download the new version:
+
+```bash
+cd ~/steamOS-dictation
+git pull
+./install.sh
+```
+
+To **uninstall** (removes the program but keeps the speech model and the sources):
+
+```bash
+cd ~/steamOS-dictation
+./uninstall.sh
+```
+
+To uninstall **and** delete everything, including the speech model (frees about 1 GB):
+
+```bash
+./uninstall.sh --all
+```
+
+---
+
+## What gets installed
+
+Everything goes into your home directory; nothing is written to the read-only system partition.
+
+| Location | Content |
+|---|---|
+| `~/dictation/` | scripts, whisper.cpp build, speech model, VR button |
+| `~/.local/bin/` | `ydotool` and `ydotoold` (used to type into text fields) |
+| `~/.local/share/applications/` | the desktop launchers |
+| `~/.config/systemd/user/vrwrist.service` | starts the VR button automatically (see below) |
+| `~/.cache/dictation/` | temporary recording and logs |
+
+**Automatic start:** the installer sets up the VR button as a background service that starts by itself every
+time you log in, including after a reboot or a SteamOS update. You never have to launch it by hand. It
+waits quietly until SteamVR is running, so the microphone appears on your left controller whenever you start
+SteamVR, and it keeps waiting again if you close SteamVR. To check it: `systemctl --user status vrwrist`.
+
+Installer options: `--no-vr` (desktop only), `--no-service` (do not start the VR button automatically),
+`--lang CODE` (set the recognition language, for example `./install.sh --lang en`).
+
+## Known limitations
+
+- **Accents in VR fields**: text typed directly into dashboard fields comes out without accents
+  (`è` becomes `e`), because physical keys of a US keyboard are simulated. For searches this makes no
+  difference; on the desktop the clipboard text keeps its accents.
+- The button only shows up while the dashboard is open (or while recording), so it does not get in the way in games.
+- The language is **detected automatically** by default. On very short sentences the detection can be
+  wrong (it may pick another language). Setting the language yourself fixes this: see "Changing the language".
+- SteamOS is an immutable system: an update resets everything outside your home folder. This project only
+  uses the home folder, so an update does not remove it. The build tools it needs come with the system image.
+
+## Changing the language
+
+The speech model is **multilingual**: the same model understands English, Italian, Spanish, French, German,
+Portuguese and many more. You never need to install anything else to change language.
+
+**The easiest way:** open **Dictation Settings** from the application menu, click **Change the language**,
+pick your language from the list and click OK. It applies to the next dictation.
+
+The same thing from the terminal:
+
+By default the language is detected automatically every time you dictate. To fix it, open the terminal
+(Konsole) and paste one of these lines (pick your language):
+
+```bash
+echo "LANGUAGE=en" > ~/.config/dictation/config   # English
+```
+
+```bash
+echo "LANGUAGE=it" > ~/.config/dictation/config   # Italian
+```
+
+Other codes: `es` Spanish, `fr` French, `de` German, `pt` Portuguese, `nl` Dutch, `pl` Polish,
+`ru` Russian, `ja` Japanese, `zh` Chinese. To go back to automatic detection use `LANGUAGE=auto`.
+The change applies to the next dictation, with no restart. You can also choose it at install time:
+`./install.sh --lang en`.
+
+Note: Whisper also has English-only models (their name ends in `.en`). They are slightly more accurate for
+English but understand nothing else, so they are not needed. A different model can be used with `DICTATION_MODEL`.
+
+## Configuration
+
+Environment variables, to be set in the systemd unit or in the scripts:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DICTATION_LANG` | *(from the config file)* | recognition language; overrides the config file |
+| `DICTATION_SILENCE` | `3.0` | seconds of pause before it stops by itself (0 = never) |
+| `DICTATION_TYPE_DELAY` / `DICTATION_TYPE_HOLD` | `2` / `2` | pause (ms) between typed characters; if letters get lost, raise to 8 |
+| `DICTATION_MODEL` | `small` model | path to another ggml model |
+
+Button position and size: arguments of `vrwrist` (height, forward/back, width, in meters; defaults
+`0.07 0.03 0.07`), to be changed in `~/.config/systemd/user/vrwrist.service`.
+
+## Logs
+
+- `~/.cache/dictation/dictate.log` and `~/.cache/dictation/vrwrist.log`.
+
+## License
+
+The scripts in this repository are released under the [MIT License](LICENSE): anyone can download, use,
+modify and redistribute them, with no restrictions.
+
+During installation the following are downloaded and built, and none of them is redistributed here:
+whisper.cpp (MIT), ydotool (AGPL-3.0), SPIRV-Headers, and the OpenAI Whisper model (MIT) from Hugging Face.
+The VR button uses the OpenVR files (BSD-3) already present in your SteamVR installation.
