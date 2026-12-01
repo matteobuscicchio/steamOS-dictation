@@ -261,7 +261,7 @@ Button position and size: arguments of `vrwrist` (height, forward/back, width, i
 
 ## Logs
 
-- `~/.cache/dictation/dictate.log` and `~/.cache/dictation/vrwrist.log`.
+- `~/.cache/dictation/dictate.log` (dictation) and `~/.cache/dictation/vrwrist.log` (VR button).
 - They are deleted every time the desktop starts, together with the last recording: if something goes wrong,
   copy them before restarting the device.
 
