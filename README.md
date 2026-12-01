@@ -11,9 +11,11 @@ on the device, using the GPU (Vulkan) when available and falling back to the CPU
   text is typed into the active field, for example a search box. A second click stops immediately;
   after 3 seconds of silence it stops by itself. A space is added after each phrase, so you can dictate
   several phrases in a row.
-- **On the desktop**: a "Dictation" launcher in the application menu. First click starts
+- **On the desktop**: a "Dictation" button in the middle of the taskbar (and in the application menu). First click starts
   recording, second click stops it. The text is copied to the clipboard, accents included: paste with Ctrl+V.
-- **Desktop extras**: "Enter", "Esc" and "Slash" launchers that send those keys to the active window.
+- **Desktop extras**: "Enter", "Esc" and "Slash" buttons that send those keys to the active window.
+  The installer puts all four in the middle of the taskbar, where they are easy to reach with the VR
+  pointer (use `./install.sh --no-panel` to leave the taskbar alone; uninstalling takes them away again).
 
 ---
 

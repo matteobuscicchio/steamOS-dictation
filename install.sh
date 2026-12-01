@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Installs voice dictation for Steam Frame (SteamOS).
-# Usage: ./install.sh [--no-service] [--no-vr] [--lang CODE] [--updates yes|no]
+# Usage: ./install.sh [--no-service] [--no-vr] [--no-panel] [--lang CODE] [--updates yes|no]
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DIR="$HOME/dictation"
-NO_SERVICE=0; NO_VR=0
+NO_SERVICE=0; NO_VR=0; NO_PANEL=0
 LANG_OPT=""; UPD_OPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-service) NO_SERVICE=1;;
     --no-vr) NO_VR=1;;
+    --no-panel) NO_PANEL=1;;
     --lang) shift; LANG_OPT="${1:-}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang en"; exit 2; };;
     --lang=*) LANG_OPT="${1#--lang=}"; [ -n "$LANG_OPT" ] || { echo "--lang needs a language code, for example: --lang=en"; exit 2; };;
     --updates) shift; UPD_OPT="${1:-}";;
@@ -92,8 +93,8 @@ fi
 [ "$(stat -c %s "$MODEL")" -gt 100000000 ] || die "model download incomplete: run ./install.sh again"
 
 say "Installing the scripts"
-install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-enter.sh,send-esc.sh,send-slash.sh,dictation-settings.sh,dictation-update-check.sh} "$DIR/"
-install -m644 "$SRC/files/silence-watch.py" "$SRC/files/gui-lib.sh" "$DIR/"
+install -m755 "$SRC"/files/{dictate-toggle.sh,dictate-vr.sh,send-key.sh,send-enter.sh,send-esc.sh,send-slash.sh,dictation-settings.sh,dictation-update-check.sh,panel.sh} "$DIR/"
+install -m644 "$SRC/files/silence-watch.py" "$SRC/files/gui-lib.sh" "$SRC/files/panel.js" "$DIR/"
 install -m755 "$SRC/uninstall.sh" "$DIR/"   # so Dictation Settings can uninstall without the repository
 install -m644 "$SRC/VERSION" "$DIR/VERSION"
 mkdir -p "$DIR/icons" && install -m644 "$SRC"/icons/*.svg "$DIR/icons/"
@@ -138,6 +139,11 @@ mk_launcher dictation-settings "Dictation Settings" "Change the language and upd
 # Remove the old Italian-named launchers from earlier versions
 rm -f "$HOME"/.local/share/applications/{dettatura,invio}.desktop
 
+if [ "$NO_PANEL" = 0 ]; then
+  say "Putting the buttons in the middle of the taskbar"
+  bash "$DIR/panel.sh" add || warn "Could not change the taskbar: the buttons are still in the application menu."
+fi
+
 if [ "$NO_VR" = 0 ]; then
   say "Dictation button in virtual reality"
   case "$(uname -m)" in aarch64|arm64) VRARCH=linuxarm64;; *) VRARCH=linux64;; esac
@@ -168,7 +174,7 @@ fi
 
 say "Done"
 cat <<EOT
-Desktop: launch "Dictation" from the application menu (first click records, second click stops),
+Desktop: click "Dictation" in the middle of the taskbar or in the application menu (first click records, second click stops),
 then paste with Ctrl+V. In VR: open the SteamVR dashboard and click the microphone on the left controller.
 Language: detected automatically. To fix one (recommended if you always speak the same language),
 open "Dictation Settings" from the application menu, or edit ~/.config/dictation/config (LANGUAGE=en).
