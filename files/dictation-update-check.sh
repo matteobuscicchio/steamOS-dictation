@@ -17,7 +17,18 @@ MANUAL=0; [ "${1:-}" = "--now" ] && MANUAL=1
 # shellcheck source=/dev/null
 . "$DIR/gui-lib.sh"
 
+# Cleanup at desktop start: the last recording, the logs and leftovers of old updates are no longer
+# needed, so they are deleted to keep the device clean. Skipped while a dictation is in progress.
+clean_old_files() {
+  local rt="$HOME/.cache/dictation"
+  [ -d "$rt" ] || return 0
+  if [ -f "$rt/rec.pid" ] && kill -0 "$(cat "$rt/rec.pid" 2>/dev/null)" 2>/dev/null; then return 0; fi
+  rm -f "$rt"/*.log "$rt/rec.wav" "$rt/rec.pid" "$rt/watch.pid" "$rt/notify.id"
+  rm -rf "$rt"/update.??????
+}
+
 if [ "$MANUAL" = 0 ]; then
+  clean_old_files                                          # always, even with update checks off
   [ "$(get_setting CHECK_UPDATES no)" = yes ] || exit 0   # not enabled: do nothing, contact nobody
   sleep "${DICTATION_UPDATE_DELAY:-30}"                    # let the desktop and the network come up
 fi

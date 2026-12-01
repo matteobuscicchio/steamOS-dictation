@@ -174,7 +174,7 @@ Everything goes into your home directory; nothing is written to the read-only sy
 | `~/.config/autostart/dictation-update-check.desktop` | the update check at desktop start (it does nothing unless you turn it on) |
 | `~/.config/dictation/config` | your settings: language and update checks |
 | `~/dictation/icons/` | the round icons of the desktop launchers (Esc, Dictation, Enter, Slash) |
-| `~/.cache/dictation/` | temporary recording and logs |
+| `~/.cache/dictation/` | temporary recording and logs (deleted automatically every time the desktop starts) |
 
 **Automatic start:** the installer sets up the VR button as a background service tied to SteamVR: it starts
 a few seconds after SteamVR starts and stops when SteamVR stops. It does not run at login or in desktop mode, and it
@@ -262,6 +262,8 @@ Button position and size: arguments of `vrwrist` (height, forward/back, width, i
 ## Logs
 
 - `~/.cache/dictation/dictate.log` and `~/.cache/dictation/vrwrist.log`.
+- They are deleted every time the desktop starts, together with the last recording: if something goes wrong,
+  copy them before restarting the device.
 
 ## License
 
