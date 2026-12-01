@@ -153,8 +153,12 @@ if [ "$NO_VR" = 0 ]; then
     if [ "$NO_SERVICE" = 0 ]; then
       mkdir -p "$HOME/.config/systemd/user"
       install -m644 "$SRC/files/vrwrist.service" "$HOME/.config/systemd/user/"
-      if usrctl daemon-reload && usrctl enable vrwrist.service && usrctl restart vrwrist.service; then
-        echo "Service active: the button starts by itself and waits for SteamVR."
+      # The service is tied to steamvr.service: it starts with SteamVR and stops with it, never at login.
+      # Remove the links left by older versions, which started it at every login.
+      rm -f "$HOME/.config/systemd/user/default.target.wants/vrwrist.service"
+      if usrctl daemon-reload && usrctl enable vrwrist.service; then
+        if usrctl is-active --quiet steamvr.service; then usrctl restart vrwrist.service || true; fi
+        echo "Service installed: the VR button starts by itself when SteamVR starts (not at login)."
       else
         warn "The VR button was built, but it could not be set to start automatically. Run ./install.sh again."
       fi

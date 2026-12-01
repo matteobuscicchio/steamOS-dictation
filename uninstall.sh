@@ -7,7 +7,7 @@ set -u
 usrctl() { XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus" systemctl --user "$@"; }
 usrctl disable --now vrwrist.service 2>/dev/null
 pkill -u "$(id -u)" -x vrwrist 2>/dev/null
-rm -f "$HOME/.config/systemd/user/vrwrist.service"
+rm -f "$HOME/.config/systemd/user/vrwrist.service" "$HOME/.config/systemd/user/default.target.wants/vrwrist.service" "$HOME/.config/systemd/user/steamvr.service.wants/vrwrist.service"
 pkill -u "$(id -u)" -x ydotoold 2>/dev/null
 rm -f "$HOME"/.local/share/applications/{dictation,dictation-settings,enter,esc,slash,dettatura,invio}.desktop "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"
 rm -f "$HOME/.config/autostart/dictation-update-check.desktop"

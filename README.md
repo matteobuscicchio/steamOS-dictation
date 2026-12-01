@@ -174,10 +174,10 @@ Everything goes into your home directory; nothing is written to the read-only sy
 | `~/dictation/icons/` | the round icons of the desktop launchers (Esc, Dictation, Enter, Slash) |
 | `~/.cache/dictation/` | temporary recording and logs |
 
-**Automatic start:** the installer sets up the VR button as a background service that starts by itself every
-time you log in, including after a reboot or a SteamOS update. You never have to launch it by hand. It
-waits quietly until SteamVR is running, so the microphone appears on your left controller whenever you start
-SteamVR, and it keeps waiting again if you close SteamVR. To check it, paste this in the terminal: `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user status vrwrist`.
+**Automatic start:** the installer sets up the VR button as a background service tied to SteamVR: it starts
+a few seconds after SteamVR starts and stops when SteamVR stops. It does not run at login or in desktop mode, and it
+never contacts SteamVR unless the SteamVR server is already running, so it cannot interfere with the
+startup of the system. To check it, paste this in the terminal: `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user status vrwrist`.
 
 Installer options: `--no-vr` (desktop only), `--no-service` (do not start the VR button automatically),
 `--lang CODE` (set the recognition language, for example `./install.sh --lang en`),
