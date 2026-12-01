@@ -9,6 +9,7 @@
 #include <time.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <dirent.h>
 using namespace vr;
 static std::string H = getenv("HOME");
 static void logmsg(const char *m) {
@@ -21,6 +22,19 @@ static bool recording() {  // the pidfile exists and the process is alive
   FILE *f = fopen((H + "/.cache/dictation/rec.pid").c_str(), "r"); if (!f) return false;
   int pid = 0; int ok = fscanf(f, "%d", &pid); fclose(f);
   return ok == 1 && pid > 0 && kill(pid, 0) == 0;
+}
+// True only if SteamVR's server is already running. VR_Init is never called otherwise, so this program
+// cannot interfere with SteamVR while it is starting up (or start it by accident).
+static bool steamvr_running() {
+  DIR *d = opendir("/proc"); if (!d) return false;
+  bool found = false;
+  while (struct dirent *e = readdir(d)) {
+    if (e->d_name[0] < '0' || e->d_name[0] > '9') continue;
+    FILE *f = fopen((std::string("/proc/") + e->d_name + "/comm").c_str(), "r"); if (!f) continue;
+    char c[32] = {0}; if (fgets(c, sizeof c, f)) { c[strcspn(c, "\n")] = 0; found = strcmp(c, "vrserver") == 0; }
+    fclose(f); if (found) break;
+  }
+  closedir(d); return found;
 }
 struct Btn { const char *key, *name; float dx, width; std::string cmd, img; VROverlayHandle_t h; int pending; bool deferred; };
 
@@ -35,9 +49,11 @@ int main(int argc, char **argv) {
   std::string rec = D + "vrbutton/wave_rec.png";
   static HmdVector2_t scale = {256.f, 256.f};
   for (;;) {
+    if (!steamvr_running()) { sleep(10); continue; }   // wait quietly: no connection attempts without SteamVR
+    sleep(5);                                          // let vrserver finish starting before connecting
     EVRInitError e = VRInitError_None;
     IVRSystem *sys = VR_Init(&e, VRApplication_Overlay);
-    if (e != VRInitError_None) { sleep(5); continue; }
+    if (e != VRInitError_None) { sleep(10); continue; }
     logmsg("connected to SteamVR");
     IVROverlay *ov = VROverlay();
     bool ok = true;

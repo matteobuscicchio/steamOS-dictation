@@ -1,10 +1,18 @@
 [Unit]
 Description=VR microphone button for voice dictation
+# Tied to SteamVR: it starts after SteamVR has started, stops when SteamVR stops, and never runs in desktop
+# mode. It must not run at login in parallel with SteamVR's own startup.
+After=steamvr.service
+PartOf=steamvr.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
+ExecStartPre=/bin/sleep 20
 ExecStart=%h/dictation/vrbutton/vrwrist
-Restart=always
-RestartSec=5
+Nice=19
+Restart=on-failure
+RestartSec=15
 
 [Install]
-WantedBy=default.target
+WantedBy=steamvr.service
